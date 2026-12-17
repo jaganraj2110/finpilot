@@ -2,7 +2,15 @@
 
 Offline money lending app: login, customers, loans, daily collection, due & profit.
 
-## Daily use (no Command Prompt)
+## Host on GitHub Pages (github.io)
+
+See **`GITHUB_HOSTING.md`** for full steps.
+
+After you push to GitHub and enable Pages, your app URL will be:
+
+`https://YOUR_GITHUB_USERNAME.github.io/finpilot/`
+
+## Daily use on this PC (no Command Prompt)
 
 1. Double-click `Create Desktop Shortcut.vbs` (once)
 2. Open **FinPilot** from your Desktop every day

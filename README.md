@@ -2,13 +2,14 @@
 
 Offline money lending app: login, customers, loans, daily collection, due & profit.
 
-## Host on GitHub Pages (github.io)
+## Host on GitHub Pages
 
 See **`GITHUB_HOSTING.md`** for full steps.
 
-After you push to GitHub and enable Pages, your app URL will be:
+Repo: [jaganraj2110/finpilot](https://github.com/jaganraj2110/finpilot)  
+Live URL: **https://jaganraj2110.github.io/finpilot/**
 
-`https://jaganraj2110.github.io/finpilot/`
+This project is **not** hosted under `sysraam.github.io`.
 
 ## Daily use on this PC (no Command Prompt)
 

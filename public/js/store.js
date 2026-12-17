@@ -1,7 +1,17 @@
-/* Offline data store — saved in browser localStorage (no server needed) */
+/* FinPilot data store — localStorage cache + optional Firebase Realtime sync */
 (function (global) {
   var DB_KEY = 'fin_v1_db';
   var SESSION_KEY = 'fin_v1_session';
+  var CLOUD_PATH = 'finpilot/data';
+  var MIGRATED_KEY = 'fin_v1_cloud_migrated';
+
+  var memoryDb = null;
+  var cloudReady = false;
+  var writingCloud = false;
+  var cloudRef = null;
+  var changeListeners = [];
+  var syncMode = 'local';
+  var syncError = '';
 
   function uid() {
     return (
@@ -26,24 +36,94 @@
     };
   }
 
-  function readDb() {
+  function toArray(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val;
+    return Object.keys(val).map(function (k) {
+      return val[k];
+    });
+  }
+
+  function normalizeDb(data) {
+    var d = data || {};
+    var users = toArray(d.users);
+    if (!users.length) users = defaultDb().users;
+    return {
+      users: users,
+      customers: toArray(d.customers),
+      loans: toArray(d.loans),
+      collections: toArray(d.collections)
+    };
+  }
+
+  function readLocalDb() {
     try {
       var raw = localStorage.getItem(DB_KEY);
-      if (!raw) {
-        var seed = defaultDb();
-        writeDb(seed);
-        return seed;
-      }
-      return JSON.parse(raw);
+      if (!raw) return defaultDb();
+      return normalizeDb(JSON.parse(raw));
     } catch (e) {
-      var fresh = defaultDb();
-      writeDb(fresh);
-      return fresh;
+      return defaultDb();
     }
   }
 
-  function writeDb(db) {
+  function writeLocalDb(db) {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
+  }
+
+  function configIsReady(cfg) {
+    return !!(
+      cfg &&
+      cfg.apiKey &&
+      cfg.databaseURL &&
+      cfg.projectId &&
+      String(cfg.apiKey).indexOf('YOUR_') !== 0 &&
+      String(cfg.projectId).indexOf('YOUR_') !== 0
+    );
+  }
+
+  function notifyListeners() {
+    for (var i = 0; i < changeListeners.length; i++) {
+      try {
+        changeListeners[i]();
+      } catch (e) {}
+    }
+  }
+
+  function pushToCloud(db) {
+    if (!cloudReady || !cloudRef) return;
+    writingCloud = true;
+    cloudRef
+      .set(db)
+      .catch(function (err) {
+        syncError = (err && err.message) || 'Cloud write failed';
+        syncMode = 'error';
+      })
+      .then(function () {
+        setTimeout(function () {
+          writingCloud = false;
+        }, 400);
+      });
+  }
+
+  function readDb() {
+    if (!memoryDb) memoryDb = readLocalDb();
+    return memoryDb;
+  }
+
+  function writeDb(db) {
+    memoryDb = normalizeDb(db);
+    writeLocalDb(memoryDb);
+    pushToCloud(memoryDb);
+  }
+
+  function applyRemoteDb(remote) {
+    if (!remote) return;
+    var next = normalizeDb(remote);
+    var nextStr = JSON.stringify(next);
+    if (nextStr === JSON.stringify(memoryDb || {})) return;
+    memoryDb = next;
+    writeLocalDb(memoryDb);
+    notifyListeners();
   }
 
   function loanPaid(loan, collections) {
@@ -80,7 +160,136 @@
     else localStorage.removeItem(SESSION_KEY);
   }
 
+  function hasMeaningfulLocalData(db) {
+    return !!(
+      (db.customers && db.customers.length) ||
+      (db.loans && db.loans.length) ||
+      (db.collections && db.collections.length) ||
+      (db.users && db.users.length > 1)
+    );
+  }
+
+  function attachCloudListener() {
+    if (!cloudRef) return;
+    cloudRef.on(
+      'value',
+      function (snap) {
+        if (writingCloud) return;
+        var val = snap.val();
+        if (!val) {
+          var local = readLocalDb();
+          var migrated = localStorage.getItem(MIGRATED_KEY);
+          if (!migrated && hasMeaningfulLocalData(local)) {
+            memoryDb = local;
+            writeLocalDb(memoryDb);
+            pushToCloud(memoryDb);
+            localStorage.setItem(MIGRATED_KEY, '1');
+          } else if (!memoryDb) {
+            memoryDb = local;
+            writeLocalDb(memoryDb);
+            pushToCloud(memoryDb);
+            localStorage.setItem(MIGRATED_KEY, '1');
+          }
+          return;
+        }
+        localStorage.setItem(MIGRATED_KEY, '1');
+        applyRemoteDb(val);
+      },
+      function (err) {
+        syncError = (err && err.message) || 'Cloud listen failed';
+        syncMode = 'error';
+        notifyListeners();
+      }
+    );
+  }
+
+  function connectFirebase() {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(result) {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      }
+
+      var cfg = global.FINPILOT_FIREBASE_CONFIG;
+      if (!configIsReady(cfg)) {
+        syncMode = 'local';
+        syncError = '';
+        memoryDb = readLocalDb();
+        done({ mode: 'local' });
+        return;
+      }
+
+      if (typeof global.firebase === 'undefined') {
+        syncMode = 'error';
+        syncError = 'Firebase SDK missing';
+        memoryDb = readLocalDb();
+        done({ mode: 'error', error: syncError });
+        return;
+      }
+
+      try {
+        if (!global.firebase.apps || !global.firebase.apps.length) {
+          global.firebase.initializeApp(cfg);
+        }
+        var auth = global.firebase.auth();
+        var db = global.firebase.database();
+        cloudRef = db.ref(CLOUD_PATH);
+
+        function afterAuth() {
+          if (cloudReady) {
+            done({ mode: 'cloud' });
+            return;
+          }
+          cloudReady = true;
+          syncMode = 'cloud';
+          syncError = '';
+          memoryDb = readLocalDb();
+          attachCloudListener();
+          notifyListeners();
+          done({ mode: 'cloud' });
+        }
+
+        auth.onAuthStateChanged(function (user) {
+          if (user) afterAuth();
+        });
+
+        auth.signInAnonymously().catch(function (err) {
+          syncMode = 'error';
+          syncError = (err && err.message) || 'Anonymous auth failed';
+          cloudReady = false;
+          memoryDb = readLocalDb();
+          notifyListeners();
+          done({ mode: 'error', error: syncError });
+        });
+      } catch (err) {
+        syncMode = 'error';
+        syncError = (err && err.message) || 'Firebase init failed';
+        memoryDb = readLocalDb();
+        done({ mode: 'error', error: syncError });
+      }
+    });
+  }
+
   var Store = {
+    init: function () {
+      memoryDb = readLocalDb();
+      return connectFirebase();
+    },
+
+    onChange: function (fn) {
+      if (typeof fn === 'function') changeListeners.push(fn);
+    },
+
+    isCloudSynced: function () {
+      return cloudReady && syncMode === 'cloud';
+    },
+
+    getSyncStatus: function () {
+      return { mode: syncMode, error: syncError || '' };
+    },
+
     login: function (username, password) {
       var db = readDb();
       var user = null;
@@ -619,7 +828,7 @@
       if (!data || !data.users || !data.customers) {
         throw new Error('Invalid backup file');
       }
-      writeDb(data);
+      writeDb(normalizeDb(data));
     },
 
     clearAllDataKeepAdmin: function () {

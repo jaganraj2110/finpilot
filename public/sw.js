@@ -1,4 +1,4 @@
-var CACHE = 'finpilot-v17';
+var CACHE = 'finpilot-v18';
 var ASSETS = [
   './',
   './index.html',

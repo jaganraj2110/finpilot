@@ -601,6 +601,26 @@ function refreshAll() {
   loadLoans();
   loadCollections($('filterDate').value || '');
   loadUsers();
+  updateSyncStatus();
+}
+
+function updateSyncStatus() {
+  var el = $('syncStatus');
+  if (!el || !FinStore.getSyncStatus) return;
+  var st = FinStore.getSyncStatus();
+  el.classList.remove('sync-cloud', 'sync-local', 'sync-error');
+  if (st.mode === 'cloud') {
+    el.classList.add('sync-cloud');
+    el.textContent = 'Cloud sync on';
+  } else if (st.mode === 'error') {
+    el.classList.add('sync-error');
+    el.textContent = 'Sync error';
+    el.title = st.error || '';
+  } else {
+    el.classList.add('sync-local');
+    el.textContent = 'Local only';
+    el.title = 'Add Firebase config to sync across devices';
+  }
 }
 
 function openCollectionModal() {
@@ -615,6 +635,7 @@ function openCollectionModal() {
 
 function boot() {
   state.user = FinStore.me();
+  updateSyncStatus();
   if (!state.user) {
     showLogin();
     return;
@@ -622,6 +643,32 @@ function boot() {
   setSignedInUser(state.user);
   showApp();
   refreshAll();
+}
+
+function startLiveSync() {
+  FinStore.onChange(function () {
+    if (!FinStore.me()) {
+      updateSyncStatus();
+      return;
+    }
+    refreshAll();
+  });
+
+  window.addEventListener('focus', function () {
+    if (FinStore.me()) refreshAll();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && FinStore.me()) refreshAll();
+  });
+
+  // Safety poll so both devices stay aligned even if a listener blips
+  setInterval(function () {
+    updateSyncStatus();
+    if (FinStore.me() && FinStore.isCloudSynced && FinStore.isCloudSynced()) {
+      refreshAll();
+    }
+  }, 5000);
 }
 
 $('loginForm').addEventListener('submit', function (e) {
@@ -986,4 +1033,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(function () {});
 }
 
-boot();
+FinStore.init().then(function () {
+  startLiveSync();
+  boot();
+});

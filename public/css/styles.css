@@ -784,6 +784,33 @@ input[type='number']::-webkit-inner-spin-button {
   line-height: 1.35;
 }
 
+.sync-status {
+  font-size: 0.75rem;
+  font-weight: 650;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+
+.sync-status.sync-cloud {
+  background: rgba(61, 186, 138, 0.18);
+  color: #9af0c8;
+  border: 1px solid rgba(61, 186, 138, 0.35);
+}
+
+.sync-status.sync-local {
+  background: rgba(255, 255, 255, 0.05);
+  color: #a9c4b8;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sync-status.sync-error {
+  background: rgba(180, 35, 24, 0.15);
+  color: #ffc7c0;
+  border: 1px solid rgba(255, 140, 130, 0.28);
+}
+
 .main {
   padding: 24px clamp(14px, 2.5vw, 32px) 36px;
   min-width: 0;

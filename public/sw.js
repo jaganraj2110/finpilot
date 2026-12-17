@@ -1,4 +1,4 @@
-var CACHE = 'fin-v1-v1';
+var CACHE = 'finpilot-v17';
 var ASSETS = [
   './',
   './index.html',
@@ -34,14 +34,23 @@ self.addEventListener('activate', function (event) {
 });
 
 self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
+
+  // Always try network first for app files so UI updates show up.
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      return (
-        cached ||
-        fetch(event.request).catch(function () {
-          return caches.match('./index.html');
-        })
-      );
-    })
+    fetch(request)
+      .then(function (response) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) {
+          cache.put(request, copy);
+        });
+        return response;
+      })
+      .catch(function () {
+        return caches.match(request).then(function (cached) {
+          return cached || caches.match('./index.html');
+        });
+      })
   );
 });

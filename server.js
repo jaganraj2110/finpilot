@@ -359,6 +359,6 @@ app.get('/api/dashboard', auth, (req, res) => {
 ensureDb();
 
 app.listen(PORT, () => {
-  console.log(`Fin V1 Money Lending running at http://localhost:${PORT}`);
+  console.log(`FinPilot Money Lending running at http://localhost:${PORT}`);
   console.log('Login: admin / admin123');
 });

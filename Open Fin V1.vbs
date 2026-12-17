@@ -1,4 +1,4 @@
-' Double-click this file to open Fin V1 like a normal app (no Command Prompt).
+' Legacy launcher — opens FinPilot (same as Open FinPilot.vbs).
 Option Explicit
 
 Dim fso, shell, appPath, url, browsers, i, found, cmd

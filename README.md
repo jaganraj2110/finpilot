@@ -1,13 +1,13 @@
-# Fin V1 — Money Lending App
+# FinPilot — Money Lending App
 
 Offline money lending app: login, customers, loans, daily collection, due & profit.
 
 ## Daily use (no Command Prompt)
 
 1. Double-click `Create Desktop Shortcut.vbs` (once)
-2. Open **Fin V1** from your Desktop every day
+2. Open **FinPilot** from your Desktop every day
 
-Or double-click `Open Fin V1.vbs`.
+Or double-click `Open FinPilot.vbs`.
 
 - Login: `admin` / `admin123`
 - App folder: `E:\fin_v1\public\`

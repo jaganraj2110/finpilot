@@ -1,11 +1,11 @@
-# Fin V1 — Use like a normal app (no Command Prompt)
+# FinPilot — Use like a normal app (no Command Prompt)
 
 ## On this Windows PC (recommended)
 
 1. Double-click **`Create Desktop Shortcut.vbs`** once  
-2. On Desktop, double-click **Fin V1** every day  
+2. On Desktop, double-click **FinPilot** every day  
 
-Or double-click **`Open Fin V1.vbs`** directly.
+Or double-click **`Open FinPilot.vbs`** directly.
 
 Login: `admin` / `admin123`
 
@@ -22,7 +22,7 @@ A Play Store APK needs Android Studio build tools. Closest daily experience with
 1. Copy the `public` folder to your phone, **or** open the same files from a shared link / local host  
 2. In Chrome: open `index.html`  
 3. Menu → **Install app** / **Add to Home screen**  
-4. Fin V1 icon appears like an installed app  
+4. FinPilot icon appears like an installed app  
 
 > Tip: For easiest phone install, host the `public` folder once (GitHub Pages / Netlify) then Install app from Chrome. Data stays on that phone’s browser storage.
 

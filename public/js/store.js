@@ -55,9 +55,15 @@
   }
 
   function loanBalance(loan, collections) {
+    // Closed loans are settled — remaining uncollected sits in writtenOff, not due.
+    if (loan.status === 'closed') return 0;
     var total = Number(loan.totalAmount);
     var paid = loanPaid(loan, collections);
     return Math.max(0, Math.round((total - paid) * 100) / 100);
+  }
+
+  function loanWrittenOff(loan) {
+    return Math.round((Number(loan.writtenOff) || 0) * 100) / 100;
   }
 
   function getSession() {
@@ -78,8 +84,12 @@
     login: function (username, password) {
       var db = readDb();
       var user = null;
+      var loginName = String(username || '').trim().toLowerCase();
       for (var i = 0; i < db.users.length; i++) {
-        if (db.users[i].username === username && db.users[i].password === password) {
+        if (
+          String(db.users[i].username).toLowerCase() === loginName &&
+          db.users[i].password === password
+        ) {
           user = db.users[i];
           break;
         }
@@ -98,6 +108,89 @@
       return getSession();
     },
 
+    users: function () {
+      var db = readDb();
+      return db.users
+        .map(function (u) {
+          return {
+            id: u.id,
+            username: u.username,
+            name: u.name,
+            createdAt: u.createdAt || ''
+          };
+        })
+        .sort(function (a, b) {
+          return String(a.username).localeCompare(String(b.username));
+        });
+    },
+
+    addUser: function (data) {
+      var session = getSession();
+      if (!session) throw new Error('Please sign in first');
+
+      var name = String(data.name || '').trim();
+      var username = String(data.username || '').trim().toLowerCase();
+      var password = String(data.password || '');
+      var confirm = String(data.confirmPassword || '');
+
+      if (!name) throw new Error('Full name is required');
+      if (!username) throw new Error('Username is required');
+      if (!/^[a-z0-9._-]{3,20}$/.test(username)) {
+        throw new Error('Username must be 3–20 characters (letters, numbers, . _ -)');
+      }
+      if (password.length < 6) throw new Error('Password must be at least 6 characters');
+      if (password !== confirm) throw new Error('Passwords do not match');
+
+      var db = readDb();
+      for (var i = 0; i < db.users.length; i++) {
+        if (String(db.users[i].username).toLowerCase() === username) {
+          throw new Error('Username already exists');
+        }
+      }
+
+      var user = {
+        id: uid(),
+        username: username,
+        password: password,
+        name: name,
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(user);
+      writeDb(db);
+      return { id: user.id, username: user.username, name: user.name };
+    },
+
+    changePassword: function (data) {
+      var session = getSession();
+      if (!session) throw new Error('Please sign in first');
+
+      var currentPassword = String(data.currentPassword || '');
+      var newPassword = String(data.newPassword || '');
+      var confirmPassword = String(data.confirmPassword || '');
+
+      if (!currentPassword) throw new Error('Current password is required');
+      if (newPassword.length < 6) throw new Error('New password must be at least 6 characters');
+      if (newPassword !== confirmPassword) throw new Error('New passwords do not match');
+      if (currentPassword === newPassword) {
+        throw new Error('New password must be different from current password');
+      }
+
+      var db = readDb();
+      var user = null;
+      for (var i = 0; i < db.users.length; i++) {
+        if (db.users[i].id === session.userId) {
+          user = db.users[i];
+          break;
+        }
+      }
+      if (!user) throw new Error('User not found');
+      if (user.password !== currentPassword) throw new Error('Current password is incorrect');
+
+      user.password = newPassword;
+      writeDb(db);
+      return true;
+    },
+
     customers: function () {
       var db = readDb();
       var list = db.customers.map(function (c) {
@@ -106,14 +199,17 @@
         });
         var due = 0;
         var lent = 0;
+        var shortfall = 0;
         for (var i = 0; i < loans.length; i++) {
           due += loanBalance(loans[i], db.collections);
           lent += Number(loans[i].principal);
+          shortfall += loanWrittenOff(loans[i]);
         }
         return Object.assign({}, c, {
           loanCount: loans.length,
           totalLent: lent,
-          totalDue: due
+          totalDue: Math.round(due * 100) / 100,
+          totalShortfall: Math.round(shortfall * 100) / 100
         });
       });
       list.sort(function (a, b) {
@@ -124,19 +220,97 @@
 
     addCustomer: function (data) {
       if (!data.name || !String(data.name).trim()) throw new Error('Customer name is required');
-      if (!data.phone || !String(data.phone).trim()) throw new Error('Phone number is required');
+      var phone = String(data.phone || '').replace(/\D/g, '');
+      if (!phone) throw new Error('Phone number is required');
+      if (!/^\d{10}$/.test(phone)) {
+        throw new Error('Phone number must be exactly 10 digits');
+      }
       var db = readDb();
       var customer = {
         id: uid(),
         name: String(data.name).trim(),
-        phone: String(data.phone).trim(),
+        phone: phone,
         address: String(data.address || '').trim(),
         notes: String(data.notes || '').trim(),
+        aadharImage: data.aadharImage || '',
+        aadharImageName: String(data.aadharImageName || '').trim(),
         createdAt: new Date().toISOString()
       };
       db.customers.push(customer);
       writeDb(db);
       return customer;
+    },
+
+    getCustomer: function (id) {
+      var db = readDb();
+      for (var i = 0; i < db.customers.length; i++) {
+        if (db.customers[i].id === id) return db.customers[i];
+      }
+      return null;
+    },
+
+    customerProfile: function (id) {
+      var db = readDb();
+      var customer = null;
+      for (var i = 0; i < db.customers.length; i++) {
+        if (db.customers[i].id === id) {
+          customer = db.customers[i];
+          break;
+        }
+      }
+      if (!customer) return null;
+
+      var loans = db.loans
+        .filter(function (l) {
+          return l.customerId === id;
+        })
+        .map(function (l) {
+          var paid = loanPaid(l, db.collections);
+          var due = loanBalance(l, db.collections);
+          var shortfall = loanWrittenOff(l);
+          return Object.assign({}, l, {
+            paid: paid,
+            due: due,
+            shortfall: shortfall,
+            status: l.status === 'closed' || due <= 0 ? 'closed' : 'active'
+          });
+        });
+
+      var totalDue = 0;
+      var totalShortfall = 0;
+      var totalLent = 0;
+      var totalPaid = 0;
+      for (var j = 0; j < loans.length; j++) {
+        totalDue += Number(loans[j].due) || 0;
+        totalShortfall += Number(loans[j].shortfall) || 0;
+        totalLent += Number(loans[j].principal) || 0;
+        totalPaid += Number(loans[j].paid) || 0;
+      }
+
+      return Object.assign({}, customer, {
+        loans: loans,
+        totalLent: Math.round(totalLent * 100) / 100,
+        totalPaid: Math.round(totalPaid * 100) / 100,
+        totalDue: Math.round(totalDue * 100) / 100,
+        totalShortfall: Math.round(totalShortfall * 100) / 100
+      });
+    },
+
+    getLoan: function (id) {
+      var db = readDb();
+      for (var i = 0; i < db.loans.length; i++) {
+        if (db.loans[i].id === id) {
+          var loan = db.loans[i];
+          var paid = loanPaid(loan, db.collections);
+          var due = loanBalance(loan, db.collections);
+          return Object.assign({}, loan, {
+            paid: paid,
+            due: due,
+            shortfall: loanWrittenOff(loan)
+          });
+        }
+      }
+      return null;
     },
 
     loans: function () {
@@ -151,12 +325,14 @@
         }
         var paid = loanPaid(l, db.collections);
         var due = loanBalance(l, db.collections);
+        var closed = l.status === 'closed' || due <= 0;
         return Object.assign({}, l, {
           customerName: customer ? customer.name : 'Unknown',
           customerPhone: customer ? customer.phone : '',
           paid: paid,
           due: due,
-          status: due <= 0 ? 'closed' : l.status
+          shortfall: loanWrittenOff(l),
+          status: closed ? 'closed' : 'active'
         });
       });
       list.sort(function (a, b) {
@@ -168,11 +344,31 @@
     addLoan: function (data) {
       if (!data.customerId) throw new Error('Select a customer');
       var principalNum = Number(data.principal);
-      var rateNum = Number(data.interestRate);
       var daysNum = Number(data.durationDays);
-      if (!(principalNum > 0)) throw new Error('Principal must be greater than 0');
-      if (isNaN(rateNum) || rateNum < 0) throw new Error('Invalid interest rate');
+      var mode = data.interestMode === 'amount' ? 'amount' : 'percent';
+      if (!(principalNum > 0)) throw new Error('Loan amount must be greater than 0');
       if (!(daysNum > 0)) throw new Error('Duration days must be greater than 0');
+
+      var interestAmount = 0;
+      var rateNum = 0;
+      if (mode === 'amount') {
+        interestAmount = Math.round((Number(data.interestAmount) || 0) * 100) / 100;
+        if (isNaN(interestAmount) || interestAmount < 0) {
+          throw new Error('Invalid interest amount');
+        }
+        rateNum =
+          principalNum > 0
+            ? Math.round((interestAmount / principalNum) * 10000) / 100
+            : 0;
+      } else {
+        rateNum = Number(data.interestRate);
+        if (isNaN(rateNum) || rateNum < 0) throw new Error('Invalid interest percentage');
+        interestAmount = Math.round(principalNum * (rateNum / 100) * 100) / 100;
+      }
+
+      if (interestAmount >= principalNum) {
+        throw new Error('Interest must be less than the loan amount');
+      }
 
       var db = readDb();
       var found = false;
@@ -184,8 +380,9 @@
       }
       if (!found) throw new Error('Customer not found');
 
-      var interestAmount = Math.round(principalNum * (rateNum / 100) * 100) / 100;
-      var totalAmount = Math.round((principalNum + interestAmount) * 100) / 100;
+      // Upfront interest: customer receives loan − interest; collect full loan amount.
+      var disbursedAmount = Math.round((principalNum - interestAmount) * 100) / 100;
+      var totalAmount = principalNum;
       var computedDaily =
         data.dailyAmount && Number(data.dailyAmount) > 0
           ? Number(data.dailyAmount)
@@ -195,8 +392,10 @@
         id: uid(),
         customerId: data.customerId,
         principal: principalNum,
+        interestMode: mode,
         interestRate: rateNum,
         interestAmount: interestAmount,
+        disbursedAmount: disbursedAmount,
         totalAmount: totalAmount,
         durationDays: daysNum,
         dailyAmount: computedDaily,
@@ -262,6 +461,7 @@
         }
       }
       if (!loan) throw new Error('Loan not found');
+      if (loan.status === 'closed') throw new Error('This loan is already closed');
 
       var due = loanBalance(loan, db.collections);
       if (amountNum > due + 0.001) {
@@ -280,9 +480,66 @@
 
       if (loanBalance(loan, db.collections) <= 0) {
         loan.status = 'closed';
+        loan.writtenOff = 0;
+        loan.closedAt = collection.date;
       }
       writeDb(db);
       return collection;
+    },
+
+    closeLoan: function (data) {
+      if (!data.loanId) throw new Error('Select a loan');
+      var collectAmount = Number(data.collectAmount);
+      if (isNaN(collectAmount) || collectAmount < 0) {
+        throw new Error('Enter a valid collection amount (0 or more)');
+      }
+
+      var db = readDb();
+      var loan = null;
+      for (var i = 0; i < db.loans.length; i++) {
+        if (db.loans[i].id === data.loanId) {
+          loan = db.loans[i];
+          break;
+        }
+      }
+      if (!loan) throw new Error('Loan not found');
+      if (loan.status === 'closed') throw new Error('This loan is already closed');
+
+      var dueBefore = loanBalance(loan, db.collections);
+      if (!(dueBefore > 0)) {
+        loan.status = 'closed';
+        loan.writtenOff = 0;
+        loan.closedAt = data.date || new Date().toISOString().slice(0, 10);
+        writeDb(db);
+        return loan;
+      }
+
+      if (collectAmount > dueBefore + 0.001) {
+        throw new Error('Collection cannot exceed due balance (₹' + dueBefore.toFixed(2) + ')');
+      }
+
+      var closeDate = data.date || new Date().toISOString().slice(0, 10);
+      if (collectAmount > 0) {
+        db.collections.push({
+          id: uid(),
+          loanId: loan.id,
+          amount: Math.round(collectAmount * 100) / 100,
+          date: closeDate,
+          notes: String(data.notes || 'Closing collection').trim(),
+          createdAt: new Date().toISOString()
+        });
+      }
+
+      var remaining = Math.round((dueBefore - collectAmount) * 100) / 100;
+      loan.status = 'closed';
+      loan.writtenOff = Math.max(0, remaining);
+      loan.closedAt = closeDate;
+      loan.closeNotes = String(data.notes || '').trim();
+      writeDb(db);
+      return Object.assign({}, loan, {
+        due: 0,
+        shortfall: loan.writtenOff
+      });
     },
 
     dashboard: function () {
@@ -292,6 +549,7 @@
       var totalCollected = 0;
       var dailyCollection = 0;
       var overallDue = 0;
+      var overallShortfall = 0;
       var profit = 0;
       var activeLoans = 0;
       var i;
@@ -300,13 +558,10 @@
         totalLending += Number(db.loans[i].principal);
         var due = loanBalance(db.loans[i], db.collections);
         overallDue += due;
-        if (due > 0) activeLoans += 1;
-        var paid = loanPaid(db.loans[i], db.collections);
-        var interestRealized = Math.min(
-          Number(db.loans[i].interestAmount),
-          Math.max(0, paid - Number(db.loans[i].principal))
-        );
-        profit += interestRealized;
+        overallShortfall += loanWrittenOff(db.loans[i]);
+        if (db.loans[i].status !== 'closed' && due > 0) activeLoans += 1;
+        // Interest is deducted upfront when the loan is given.
+        profit += Number(db.loans[i].interestAmount) || 0;
       }
 
       for (i = 0; i < db.collections.length; i++) {
@@ -346,6 +601,7 @@
         totalLending: Math.round(totalLending * 100) / 100,
         dailyCollection: Math.round(dailyCollection * 100) / 100,
         overallDue: Math.round(overallDue * 100) / 100,
+        overallShortfall: Math.round(overallShortfall * 100) / 100,
         profit: Math.round(profit * 100) / 100,
         totalCollected: Math.round(totalCollected * 100) / 100,
         customerCount: db.customers.length,
@@ -364,6 +620,51 @@
         throw new Error('Invalid backup file');
       }
       writeDb(data);
+    },
+
+    clearAllDataKeepAdmin: function () {
+      var session = getSession();
+      if (!session) throw new Error('Please sign in first');
+      if (String(session.username).toLowerCase() !== 'admin') {
+        throw new Error('Only admin can clear all data');
+      }
+
+      var db = readDb();
+      var admin = null;
+      for (var i = 0; i < db.users.length; i++) {
+        if (String(db.users[i].username).toLowerCase() === 'admin') {
+          admin = db.users[i];
+          break;
+        }
+      }
+      if (!admin) {
+        admin = {
+          id: 'admin',
+          username: 'admin',
+          password: 'admin123',
+          name: 'Admin'
+        };
+      }
+
+      writeDb({
+        users: [admin],
+        customers: [],
+        loans: [],
+        collections: []
+      });
+
+      // Keep current session only if still admin.
+      if (String(session.username).toLowerCase() === 'admin') {
+        setSession({
+          userId: admin.id,
+          name: admin.name,
+          username: admin.username
+        });
+      } else {
+        setSession(null);
+      }
+
+      return true;
     }
   };
 

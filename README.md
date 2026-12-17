@@ -8,7 +8,7 @@ See **`GITHUB_HOSTING.md`** for full steps.
 
 After you push to GitHub and enable Pages, your app URL will be:
 
-`https://YOUR_GITHUB_USERNAME.github.io/finpilot/`
+`https://jaganraj2110.github.io/finpilot/`
 
 ## Daily use on this PC (no Command Prompt)
 

@@ -7,9 +7,12 @@ Offline money lending app: login, customers, loans, daily collection, due & prof
 See **`GITHUB_HOSTING.md`** for full steps.
 
 Repo: [jaganraj2110/finpilot](https://github.com/jaganraj2110/finpilot)  
-Live URL: **https://jaganraj2110.github.io/finpilot/**
 
-This project is **not** hosted under `sysraam.github.io`.
+**Live URL:** https://jaganraj2110.github.io/finpilot/  
+(Use `jaganraj2110` — not `jaganraj211`)
+
+**Important:** Enable Pages once: Settings → Pages → Branch `main` → Folder `/public` → Save.  
+Or run `ENABLE_PAGES.bat`.
 
 ## Daily use on this PC (no Command Prompt)
 

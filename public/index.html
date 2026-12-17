@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#102820" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Fin V1" />
+  <title>Fin V1 — Money Lending</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Login -->
+  <div id="loginPage" class="login-page">
+    <div class="login-card">
+      <div class="brand-mark">F</div>
+      <h1>Fin V1</h1>
+      <p>Offline money lending app — open daily like a normal app. No Command Prompt needed.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <p id="loginError" class="error-text"></p>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+      <p class="hint">Default login: <strong>admin</strong> / <strong>admin123</strong></p>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="brand-mark" style="margin:0;width:40px;height:40px;font-size:1.1rem;">F</div>
+        <span>Fin V1</span>
+      </div>
+      <button class="nav-btn active" data-panel="dashboard">Dashboard</button>
+      <button class="nav-btn" data-panel="customers">Customers</button>
+      <button class="nav-btn" data-panel="loans">Lending</button>
+      <button class="nav-btn" data-panel="collections">Daily Collection</button>
+      <div class="sidebar-footer">
+        <div class="user-chip" id="userChip">Signed in</div>
+        <button class="btn btn-secondary btn-block" id="exportBtn" type="button">Backup data</button>
+        <button class="btn btn-secondary btn-block" id="importBtn" type="button" style="margin-top:8px;">Restore backup</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+        <button class="btn btn-secondary btn-block" id="logoutBtn" type="button" style="margin-top:8px;">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Dashboard -->
+      <section id="panel-dashboard" class="panel active">
+        <div class="topbar">
+          <div>
+            <h2>Dashboard</h2>
+            <p>Overall lending, today's collection, due and profit</p>
+          </div>
+          <button class="btn btn-accent" type="button" id="quickCollectBtn">+ Collect today</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card lending">
+            <div class="label">Overall Money Lending</div>
+            <div class="value money" id="statLending">₹0</div>
+          </div>
+          <div class="stat-card daily">
+            <div class="label">Today's Collection</div>
+            <div class="value money" id="statDaily">₹0</div>
+          </div>
+          <div class="stat-card due">
+            <div class="label">Overall Due</div>
+            <div class="value money" id="statDue">₹0</div>
+          </div>
+          <div class="stat-card profit">
+            <div class="label">Profit (Interest)</div>
+            <div class="value money" id="statProfit">₹0</div>
+          </div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-card">
+            <span>Customers</span>
+            <strong id="statCustomers">0</strong>
+          </div>
+          <div class="mini-card">
+            <span>Active loans</span>
+            <strong id="statActiveLoans">0</strong>
+          </div>
+          <div class="mini-card">
+            <span>Total collected</span>
+            <strong class="money" id="statTotalCollected">₹0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent collections</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="recentCollectionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customers -->
+      <section id="panel-customers" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Customers</h2>
+            <p>Create and manage borrowers</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="addCustomerBtn">+ New customer</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Loans</th>
+                  <th>Total lent</th>
+                  <th>Due</th>
+                </tr>
+              </thead>
+              <tbody id="customersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loans -->
+      <section id="panel-loans" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Lending</h2>
+            <p>Create loans and track money given to customers</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="addLoanBtn">+ New loan</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Principal</th>
+                  <th>Interest</th>
+                  <th>Total</th>
+                  <th>Daily</th>
+                  <th>Paid</th>
+                  <th>Due</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="loansBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collections -->
+      <section id="panel-collections" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Daily Collection</h2>
+            <p>Record day-by-day payments from customers</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="addCollectionBtn">+ Add collection</button>
+        </div>
+        <div class="actions">
+          <div class="form-group" style="margin:0;min-width:180px;">
+            <label for="filterDate">Filter by date</label>
+            <input type="date" id="filterDate" />
+          </div>
+          <div style="align-self:end;">
+            <button class="btn btn-secondary" type="button" id="clearDateFilter">Show all</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="collectionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Customer modal -->
+  <div id="customerModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Create customer</h3>
+      <form id="customerForm">
+        <div class="form-group">
+          <label for="custName">Full name</label>
+          <input id="custName" required />
+        </div>
+        <div class="form-group">
+          <label for="custPhone">Phone</label>
+          <input id="custPhone" required />
+        </div>
+        <div class="form-group">
+          <label for="custAddress">Address</label>
+          <textarea id="custAddress" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="custNotes">Notes</label>
+          <textarea id="custNotes" rows="2"></textarea>
+        </div>
+        <p id="customerError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="customerModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loan modal -->
+  <div id="loanModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>New loan / lending</h3>
+      <form id="loanForm">
+        <div class="form-group">
+          <label for="loanCustomer">Customer</label>
+          <select id="loanCustomer" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loanPrincipal">Principal (₹)</label>
+            <input id="loanPrincipal" type="number" min="1" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="loanInterest">Interest %</label>
+            <input id="loanInterest" type="number" min="0" step="0.01" value="10" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loanDays">Duration (days)</label>
+            <input id="loanDays" type="number" min="1" step="1" value="100" required />
+          </div>
+          <div class="form-group">
+            <label for="loanDaily">Daily amount (optional)</label>
+            <input id="loanDaily" type="number" min="0" step="0.01" placeholder="Auto" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="loanStart">Start date</label>
+          <input id="loanStart" type="date" required />
+        </div>
+        <div class="form-group">
+          <label for="loanNotes">Notes</label>
+          <textarea id="loanNotes" rows="2"></textarea>
+        </div>
+        <p id="loanPreview" class="hint" style="text-align:left;margin-top:0;"></p>
+        <p id="loanError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="loanModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Collection modal -->
+  <div id="collectionModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Record collection</h3>
+      <form id="collectionForm">
+        <div class="form-group">
+          <label for="collectLoan">Active loan</label>
+          <select id="collectLoan" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="collectAmount">Amount (₹)</label>
+            <input id="collectAmount" type="number" min="0.01" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="collectDate">Date</label>
+            <input id="collectDate" type="date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="collectNotes">Notes</label>
+          <textarea id="collectNotes" rows="2"></textarea>
+        </div>
+        <p id="collectDueHint" class="hint" style="text-align:left;margin-top:0;"></p>
+        <p id="collectionError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="collectionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save collection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

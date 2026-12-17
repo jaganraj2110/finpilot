@@ -11,7 +11,8 @@ Repo: [jaganraj2110/finpilot](https://github.com/jaganraj2110/finpilot)
 **Live URL:** https://jaganraj2110.github.io/finpilot/  
 (Use `jaganraj2110` — not `jaganraj211`)
 
-**Important:** Enable Pages once: Settings → Pages → Branch `main` → Folder `/public` → Save.  
+**Important:** Enable Pages once: Settings → Pages → Branch `main` → Folder **/docs** → Save.  
+(GitHub only allows `/` or `/docs`, not `/public`.)  
 Or run `ENABLE_PAGES.bat`.
 
 ## Daily use on this PC (no Command Prompt)

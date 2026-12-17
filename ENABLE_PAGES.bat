@@ -1,16 +1,12 @@
 @echo off
 echo.
-echo Opening GitHub Pages settings...
-echo.
-echo Set:
+echo Open Pages settings and set:
 echo   Source = Deploy from a branch
 echo   Branch = main
-echo   Folder = /public
+echo   Folder = /docs
 echo.
-echo Then Save and wait 2 minutes.
-echo.
-echo Correct site URL:
-echo   https://jaganraj2110.github.io/finpilot/
+echo Then Save. Wait 2 minutes.
+echo Site: https://jaganraj2110.github.io/finpilot/
 echo.
 start https://github.com/jaganraj2110/finpilot/settings/pages
 pause

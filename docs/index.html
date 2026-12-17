@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#102820" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FinPilot" />
+  <title>FinPilot — Money Lending</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Login -->
+  <div id="loginPage" class="login-page">
+    <div class="login-atmosphere" aria-hidden="true">
+      <span class="login-orb login-orb-a"></span>
+      <span class="login-orb login-orb-b"></span>
+      <span class="login-orb login-orb-c"></span>
+      <div class="login-grid-glow"></div>
+    </div>
+
+    <div class="login-visual" aria-hidden="true">
+      <div class="login-visual-inner">
+        <div class="login-brand-lockup">
+          <div class="brand-mark brand-mark-hero">F</div>
+          <div class="login-brand-name">FinPilot</div>
+        </div>
+        <p class="login-tagline">Lending clarity. Daily control.</p>
+        <ul class="login-points">
+          <li>Customers &amp; Aadhaar records</li>
+          <li>Upfront interest &amp; daily collection</li>
+          <li>Due tracking &amp; profit at a glance</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-card">
+        <div class="login-card-brand">
+          <div class="brand-mark brand-mark-sm">F</div>
+          <div>
+            <h1>FinPilot</h1>
+            <p class="login-welcome">Welcome back. Sign in to continue.</p>
+          </div>
+        </div>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" required placeholder="Enter username" />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter password" />
+          </div>
+          <p id="loginError" class="error-text"></p>
+          <button class="btn btn-primary btn-block btn-login" type="submit">Sign in</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="appShell" class="app-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <header class="mobile-header">
+      <button class="icon-btn" id="menuToggle" type="button" aria-label="Open menu">
+        <span class="hamburger" aria-hidden="true"></span>
+      </button>
+      <div class="mobile-brand">
+        <div class="brand-mark brand-mark-xs">F</div>
+        <span>FinPilot</span>
+      </div>
+      <button class="btn btn-accent btn-sm" type="button" id="quickCollectBtnMobile">Collect</button>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-glow" aria-hidden="true"></div>
+      <div class="logo">
+        <div class="brand-mark brand-mark-sm">F</div>
+        <div class="logo-text">
+          <span>FinPilot</span>
+          <small>Money lending</small>
+        </div>
+        <button class="icon-btn icon-btn-light sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">×</button>
+      </div>
+      <p class="sidebar-label">Menu</p>
+      <nav class="sidebar-nav" aria-label="Main">
+        <button class="nav-btn active" data-panel="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span class="nav-text">Dashboard</span>
+        </button>
+        <button class="nav-btn" data-panel="customers" type="button">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          <span class="nav-text">Customers</span>
+        </button>
+        <button class="nav-btn" data-panel="loans" type="button">
+          <span class="nav-icon" aria-hidden="true">₹</span>
+          <span class="nav-text">Lending</span>
+        </button>
+        <button class="nav-btn" data-panel="collections" type="button">
+          <span class="nav-icon" aria-hidden="true">◉</span>
+          <span class="nav-text">Daily Collection</span>
+        </button>
+        <button class="nav-btn" data-panel="users" type="button">
+          <span class="nav-icon" aria-hidden="true">☺</span>
+          <span class="nav-text">Users</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" id="userAvatar" aria-hidden="true">A</div>
+          <div class="user-chip-text" id="userChip">Signed in</div>
+        </div>
+        <button class="btn btn-sidebar btn-block" id="changePasswordBtn" type="button">Change password</button>
+        <div class="sidebar-actions">
+          <button class="btn btn-sidebar" id="exportBtn" type="button">Backup</button>
+          <button class="btn btn-sidebar" id="importBtn" type="button">Restore</button>
+        </div>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+        <button class="btn btn-danger-ghost btn-block hidden" id="clearDataBtn" type="button">Clear all data</button>
+        <button class="btn btn-ghost btn-block" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Dashboard -->
+      <section id="panel-dashboard" class="panel active">
+        <div class="page-hero">
+          <div class="topbar">
+            <div>
+              <p class="eyebrow" id="dashGreeting">Welcome back</p>
+              <h2>Dashboard</h2>
+              <p>Overall lending, today's collection, due and profit</p>
+            </div>
+            <button class="btn btn-accent topbar-action" type="button" id="quickCollectBtn">+ Collect today</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card lending">
+            <div class="stat-icon" aria-hidden="true">↑</div>
+            <div class="label">Overall Money Lending</div>
+            <div class="value money" id="statLending">₹0</div>
+            <div class="stat-foot">Total loan book</div>
+          </div>
+          <div class="stat-card daily">
+            <div class="stat-icon" aria-hidden="true">●</div>
+            <div class="label">Today's Collection</div>
+            <div class="value money" id="statDaily">₹0</div>
+            <div class="stat-foot">Collected today</div>
+          </div>
+          <div class="stat-card due">
+            <div class="stat-icon" aria-hidden="true">!</div>
+            <div class="label">Overall Due</div>
+            <div class="value money" id="statDue">₹0</div>
+            <div class="stat-foot">Pending recovery</div>
+          </div>
+          <div class="stat-card profit">
+            <div class="stat-icon" aria-hidden="true">+</div>
+            <div class="label">Profit (Interest)</div>
+            <div class="value money" id="statProfit">₹0</div>
+            <div class="stat-foot">Upfront interest</div>
+          </div>
+        </div>
+
+        <div class="mini-stats">
+          <div class="mini-card">
+            <span>Customers</span>
+            <strong id="statCustomers">0</strong>
+          </div>
+          <div class="mini-card">
+            <span>Active loans</span>
+            <strong id="statActiveLoans">0</strong>
+          </div>
+          <div class="mini-card">
+            <span>Total collected</span>
+            <strong class="money" id="statTotalCollected">₹0</strong>
+          </div>
+          <div class="mini-card mini-card-neg">
+            <span>Closed shortfall</span>
+            <strong class="money negative" id="statShortfall">₹0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent collections</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="recentCollectionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customers -->
+      <section id="panel-customers" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Customers</h2>
+            <p>Create and manage borrowers</p>
+          </div>
+          <button class="btn btn-primary topbar-action" type="button" id="addCustomerBtn">+ New customer</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Aadhaar</th>
+                  <th>Loans</th>
+                  <th>Total lent</th>
+                  <th>Due</th>
+                  <th>Shortfall</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="customersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loans -->
+      <section id="panel-loans" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Lending</h2>
+            <p>Interest deducted upfront — customer gets loan minus interest</p>
+          </div>
+          <button class="btn btn-primary topbar-action" type="button" id="addLoanBtn">+ New loan</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Loan</th>
+                  <th>Interest</th>
+                  <th>Given</th>
+                  <th>Daily</th>
+                  <th>Paid</th>
+                  <th>Due</th>
+                  <th>Shortfall</th>
+                  <th>Created</th>
+                  <th>Closed</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="loansBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collections -->
+      <section id="panel-collections" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Daily Collection</h2>
+            <p>Record day-by-day payments from customers</p>
+          </div>
+          <button class="btn btn-primary topbar-action" type="button" id="addCollectionBtn">+ Add collection</button>
+        </div>
+        <div class="actions filter-bar">
+          <div class="form-group filter-field">
+            <label for="filterDate">Filter by date</label>
+            <input type="date" id="filterDate" />
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-secondary" type="button" id="clearDateFilter">Show all</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="collectionsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users -->
+      <section id="panel-users" class="panel">
+        <div class="topbar">
+          <div>
+            <h2>Users</h2>
+            <p>Create login users and manage access</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn-secondary topbar-action" type="button" id="changePasswordBtnMain">Change password</button>
+            <button class="btn btn-primary topbar-action" type="button" id="addUserBtn">+ New user</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Username</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Mobile">
+      <button class="bottom-nav-btn active" data-panel="dashboard" type="button">
+        <span class="bottom-nav-icon" aria-hidden="true">⌂</span>
+        <span>Home</span>
+      </button>
+      <button class="bottom-nav-btn" data-panel="customers" type="button">
+        <span class="bottom-nav-icon" aria-hidden="true">◎</span>
+        <span>Customers</span>
+      </button>
+      <button class="bottom-nav-btn" data-panel="loans" type="button">
+        <span class="bottom-nav-icon" aria-hidden="true">₹</span>
+        <span>Lending</span>
+      </button>
+      <button class="bottom-nav-btn" data-panel="collections" type="button">
+        <span class="bottom-nav-icon" aria-hidden="true">◉</span>
+        <span>Collect</span>
+      </button>
+      <button class="bottom-nav-btn" data-panel="users" type="button">
+        <span class="bottom-nav-icon" aria-hidden="true">☺</span>
+        <span>Users</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Customer modal -->
+  <div id="customerModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Create customer</h3>
+      <form id="customerForm">
+        <div class="form-group">
+          <label for="custName">Full name</label>
+          <input id="custName" required />
+        </div>
+        <div class="form-group">
+          <label for="custPhone">Phone</label>
+          <input
+            id="custPhone"
+            type="tel"
+            inputmode="numeric"
+            pattern="[0-9]{10}"
+            maxlength="10"
+            minlength="10"
+            autocomplete="tel"
+            placeholder="10-digit mobile number"
+            required
+          />
+          <small class="field-hint">Numbers only · exactly 10 digits</small>
+        </div>
+        <div class="form-group">
+          <label for="custAddress">Address</label>
+          <textarea id="custAddress" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="custNotes">Notes</label>
+          <textarea id="custNotes" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="custAadhar">Aadhaar image</label>
+          <div class="file-upload">
+            <input id="custAadhar" type="file" accept="image/*" capture="environment" />
+            <div id="aadharPreview" class="aadhar-preview hidden">
+              <img id="aadharPreviewImg" alt="Aadhaar preview" />
+              <button type="button" class="btn btn-secondary btn-sm" id="clearAadharBtn">Remove</button>
+            </div>
+          </div>
+          <small class="field-hint">Attach Aadhaar card photo (JPG/PNG). Stored on this device.</small>
+        </div>
+        <p id="customerError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="customerModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Aadhaar viewer -->
+  <div id="aadharModal" class="modal-backdrop hidden">
+    <div class="modal modal-media">
+      <div class="modal-media-header">
+        <h3 id="aadharModalTitle">Aadhaar image</h3>
+        <button type="button" class="btn btn-secondary btn-sm" data-close="aadharModal">Close</button>
+      </div>
+      <img id="aadharModalImg" class="aadhar-full" alt="Aadhaar" />
+    </div>
+  </div>
+
+  <!-- Loan modal -->
+  <div id="loanModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>New loan / lending</h3>
+      <p class="modal-lead">Interest is deducted upfront. Customer receives loan amount minus interest.</p>
+      <form id="loanForm">
+        <div class="form-group">
+          <label for="loanCustomer">Customer</label>
+          <select id="loanCustomer" required></select>
+        </div>
+        <div class="form-group">
+          <label for="loanPrincipal">Loan amount (₹)</label>
+          <input id="loanPrincipal" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="e.g. 10000" />
+          <small class="field-hint">Full amount to collect back from customer</small>
+        </div>
+        <div class="form-group">
+          <label>Interest type</label>
+          <div class="segmented" role="group" aria-label="Interest type">
+            <button type="button" class="segment active" data-interest-mode="percent" id="interestModePercent">Percentage %</button>
+            <button type="button" class="segment" data-interest-mode="amount" id="interestModeAmount">Amount ₹</button>
+          </div>
+          <input type="hidden" id="loanInterestMode" value="percent" />
+        </div>
+        <div class="form-row">
+          <div class="form-group" id="loanInterestPercentGroup">
+            <label for="loanInterest">Interest %</label>
+            <input id="loanInterest" type="number" min="0" step="0.01" value="15" inputmode="decimal" />
+          </div>
+          <div class="form-group hidden" id="loanInterestAmountGroup">
+            <label for="loanInterestAmount">Interest amount (₹)</label>
+            <input id="loanInterestAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1500" />
+          </div>
+          <div class="form-group">
+            <label for="loanDays">Duration (days)</label>
+            <input id="loanDays" type="number" min="1" step="1" value="100" inputmode="numeric" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="loanStart">Start date</label>
+          <input id="loanStart" type="date" required />
+        </div>
+        <div id="loanPreview" class="loan-summary" aria-live="polite">
+          <div class="loan-summary-title">Loan summary</div>
+          <div class="loan-summary-grid">
+            <div class="loan-summary-item">
+              <span>Overall principal</span>
+              <strong id="previewPrincipal">₹0</strong>
+            </div>
+            <div class="loan-summary-item">
+              <span>Interest amount</span>
+              <strong id="previewInterest">₹0</strong>
+            </div>
+            <div class="loan-summary-item highlight">
+              <span>Total given to customer</span>
+              <strong id="previewGiven">₹0</strong>
+            </div>
+            <div class="loan-summary-item">
+              <span>Daily collection</span>
+              <strong id="previewDaily">₹0</strong>
+            </div>
+            <div class="loan-summary-item">
+              <span>Tenure days</span>
+              <strong id="previewDays">0</strong>
+            </div>
+          </div>
+        </div>
+        <p id="loanError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="loanModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Collection modal -->
+  <div id="collectionModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Record collection</h3>
+      <form id="collectionForm">
+        <div class="form-group">
+          <label for="collectLoan">Active loan</label>
+          <select id="collectLoan" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="collectAmount">Amount (₹)</label>
+            <input id="collectAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required />
+          </div>
+          <div class="form-group">
+            <label for="collectDate">Date</label>
+            <input id="collectDate" type="date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="collectNotes">Notes</label>
+          <textarea id="collectNotes" rows="2"></textarea>
+        </div>
+        <p id="collectDueHint" class="hint hint-left"></p>
+        <p id="collectionError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="collectionModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save collection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Close loan modal -->
+  <div id="closeLoanModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Close loan</h3>
+      <p class="modal-lead" id="closeLoanLead">Settle this loan. Enter balance collection if any; remaining becomes shortfall.</p>
+      <form id="closeLoanForm">
+        <input type="hidden" id="closeLoanId" />
+        <div class="loan-summary">
+          <div class="loan-summary-title">Closing summary</div>
+          <div class="loan-summary-grid">
+            <div class="loan-summary-item">
+              <span>Customer</span>
+              <strong id="closeLoanCustomer">—</strong>
+            </div>
+            <div class="loan-summary-item">
+              <span>Current due</span>
+              <strong id="closeLoanDue">₹0</strong>
+            </div>
+            <div class="loan-summary-item">
+              <span>Collect now</span>
+              <strong id="closeLoanCollectPreview">₹0</strong>
+            </div>
+            <div class="loan-summary-item highlight">
+              <span>Shortfall (negative)</span>
+              <strong class="negative" id="closeLoanShortfall">₹0</strong>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="closeCollectAmount">Balance collection (₹)</label>
+            <input id="closeCollectAmount" type="number" min="0" step="0.01" inputmode="decimal" value="0" required />
+            <small class="field-hint">Enter 0 if nothing is collected now</small>
+          </div>
+          <div class="form-group">
+            <label for="closeLoanDate">Close date</label>
+            <input id="closeLoanDate" type="date" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="closeLoanNotes">Notes</label>
+          <textarea id="closeLoanNotes" rows="2" placeholder="Optional"></textarea>
+        </div>
+        <p id="closeLoanError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="closeLoanModal">Cancel</button>
+          <button type="submit" class="btn btn-accent">Close loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Customer profile modal -->
+  <div id="customerProfileModal" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-media-header">
+        <h3 id="customerProfileTitle">Customer profile</h3>
+        <button type="button" class="btn btn-secondary btn-sm" data-close="customerProfileModal">Close</button>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <span>Total lent</span>
+          <strong class="money" id="profileLent">₹0</strong>
+        </div>
+        <div class="profile-stat">
+          <span>Paid</span>
+          <strong class="money" id="profilePaid">₹0</strong>
+        </div>
+        <div class="profile-stat">
+          <span>Due</span>
+          <strong class="money" id="profileDue">₹0</strong>
+        </div>
+        <div class="profile-stat profile-stat-neg">
+          <span>Shortfall (negative)</span>
+          <strong class="money negative" id="profileShortfall">₹0</strong>
+        </div>
+      </div>
+      <div class="profile-meta" id="profileMeta"></div>
+      <div class="card-header" style="margin-top:16px;">
+        <h3>Loans</h3>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Loan</th>
+              <th>Given</th>
+              <th>Paid</th>
+              <th>Due</th>
+              <th>Shortfall</th>
+              <th>Created</th>
+              <th>Closed</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="profileLoansBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create user modal -->
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Create user</h3>
+      <form id="userForm">
+        <div class="form-group">
+          <label for="newUserName">Full name</label>
+          <input id="newUserName" required autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="newUsername">Username</label>
+          <input
+            id="newUsername"
+            required
+            autocomplete="off"
+            minlength="3"
+            maxlength="20"
+            pattern="[A-Za-z0-9._-]{3,20}"
+            placeholder="e.g. cashier1"
+          />
+          <small class="field-hint">3–20 characters · letters, numbers, . _ -</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="newUserPassword">Password</label>
+            <input id="newUserPassword" type="password" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="form-group">
+            <label for="newUserPasswordConfirm">Confirm password</label>
+            <input id="newUserPasswordConfirm" type="password" required minlength="6" autocomplete="new-password" />
+          </div>
+        </div>
+        <p id="userError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="userModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save user</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change password modal -->
+  <div id="passwordModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>Change password</h3>
+      <form id="passwordForm">
+        <div class="form-group">
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" required autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label for="confirmNewPassword">Confirm new password</label>
+          <input id="confirmNewPassword" type="password" required minlength="6" autocomplete="new-password" />
+        </div>
+        <p id="passwordError" class="error-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="passwordModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
